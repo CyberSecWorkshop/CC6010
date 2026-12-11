@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Create a case, examine the Felix iPhone extraction and generate an evidence report in Cellebrite Inseyets Physical Analyzer.">
+<title>Felix’s iPhone | Mobile Forensics Practical</title>
+<style>
+:root {
+  color-scheme: light;
+  --ink: #142134; --muted: #4a5b70; --blue: #1746b5; --dark: #132849;
+  --line: #d8e2ef; --wash: #f3f7fd; --aqua: #adf4e1;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  line-height: 1.6;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: white; color: var(--ink); }
+a { color: var(--blue); text-underline-offset: .2em; }
+a:hover { color: #072570; }
+:focus-visible { outline: 3px solid #3773ff; outline-offset: 4px; }
+.wrap { width: min(70rem, calc(100% - 3rem)); margin-inline: auto; }
+.skip { position: absolute; top: -10rem; left: 1rem; padding: .7rem; background: white; z-index: 2; }
+.skip:focus { top: 1rem; }
+header { border-bottom: 1px solid var(--line); }
+header .wrap { display: flex; justify-content: space-between; align-items: center; gap: 1.2rem; padding-block: .9rem; }
+.brand { font-size: .96rem; font-weight: 760; }
+nav { display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; }
+nav a { font-size: .94rem; color: var(--muted); text-decoration: none; font-weight: 650; }
+nav a:hover { text-decoration: underline; }
+.hero { background: linear-gradient(120deg, #f4f8ff 18%, #edf4ff 70%, #e7f8f4); border-bottom: 1px solid var(--line); }
+.hero .wrap { display: grid; grid-template-columns: 1.3fr 1fr; align-items: center; gap: clamp(2rem, 7vw, 6rem); padding-block: clamp(2.8rem, 7vw, 5.6rem); }
+.eyebrow, .task-number { font-family: ui-monospace, Consolas, monospace; font-size: .9rem; font-weight: 700; letter-spacing: .035em; color: var(--blue); }
+h1, h2, h3, p, dl { margin: 0; }
+h1 { font-size: clamp(3rem, 6.6vw, 5.5rem); letter-spacing: -.075em; line-height: 1.04; margin: .5rem 0 1rem; }
+h2 { font-size: clamp(1.65rem, 4vw, 2.4rem); line-height: 1.16; letter-spacing: -.043em; }
+h3 { font-size: 1.19rem; letter-spacing: -.02em; line-height: 1.3; }
+.intro, .section-text { color: var(--muted); max-width: 41rem; }
+.intro { font-size: 1.13rem; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem 1.15rem; margin-top: 1.35rem; }
+.button { display: inline-flex; min-height: 2.85rem; align-items: center; padding: .55rem 1rem; border: 1px solid var(--blue); border-radius: .55rem; font: inherit; font-weight: 700; cursor: pointer; background: var(--blue); color: white; text-decoration: none; }
+.button:hover { background: #11378f; color: white; }
+.secondary { background: white; color: var(--blue); }
+.secondary:hover { background: #edf4ff; color: var(--blue); }
+.file-card { background: var(--dark); color: white; padding: 1.4rem 1.55rem; border-radius: 1rem; box-shadow: 0 .8rem 2.3rem #1835561f; }
+.file-card > p { color: var(--aqua); }
+.file-card dl { margin-top: .8rem; }
+.file-card dl div { display: grid; grid-template-columns: 5.1rem 1fr; gap: .45rem; padding-block: .63rem; border-top: 1px solid #3c526f; }
+.file-card dt { color: #cfddf2; }
+dd { margin: 0; font-weight: 650; overflow-wrap: anywhere; }
+code { font-family: ui-monospace, Consolas, monospace; font-size: .92em; overflow-wrap: anywhere; }
+main section { padding-block: 2.65rem; }
+main section + section { border-top: 1px solid var(--line); }
+.section-text { margin-top: .5rem; }
+.brief-grid { display: grid; grid-template-columns: 1.45fr 1fr; gap: 1.35rem; margin-top: 1.05rem; align-items: start; }
+.brief-copy p + p { margin-top: .7rem; }
+.brief-grid ul { margin: .4rem 0 0; padding-left: 1.25rem; }
+.brief-grid li + li { margin-top: .35rem; }
+.formats { margin-top: 1.4rem; }
+.format-table { width: 100%; border-collapse: collapse; margin: .75rem 0; }
+.format-table th, .format-table td { padding: .65rem .75rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+.format-table thead { background: var(--wash); }
+.format-table tbody th { width: 36%; }
+.format-table code { display: block; font-weight: 500; color: var(--blue); }
+.setup-grid { display: grid; grid-template-columns: 1.45fr 1fr; gap: 1.35rem; margin-top: 1.05rem; }
+.setup-grid ol { margin: 0; padding-left: 1.4rem; }
+.setup-grid li { padding-left: .35rem; margin-bottom: .72rem; }
+.setup-grid li:last-child { margin-bottom: 0; }
+.callout { padding: 1.05rem 1.15rem; background: var(--wash); border: 1px solid var(--line); border-left: .25rem solid #4f7bea; border-radius: .65rem; color: var(--muted); }
+.callout h3 { color: var(--ink); margin-bottom: .4rem; }
+details { margin-top: .9rem; }
+summary { width: fit-content; cursor: pointer; color: var(--blue); font-weight: 650; }
+details p { margin-top: .3rem; color: var(--muted); }
+.task-heading { display: flex; justify-content: space-between; gap: 1rem; align-items: end; flex-wrap: wrap; }
+.progress-box { display: flex; align-items: center; gap: .65rem; color: var(--muted); font-size: .9rem; }
+progress { width: 6rem; height: .6rem; accent-color: var(--blue); }
+.tasks { display: grid; gap: .95rem; margin-top: 1.2rem; }
+.task { background: white; border: 1px solid var(--line); border-radius: .85rem; padding: clamp(1rem, 3vw, 1.4rem); }
+.task h3 { display: flex; align-items: baseline; gap: .7rem; }
+.task > p { margin-top: .35rem; }
+.fields { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; margin-top: .9rem; }
+label { display: block; font-weight: 700; font-size: .94rem; }
+textarea { display: block; width: 100%; min-height: 4.65rem; resize: vertical; margin-top: .25rem; padding: .55rem .7rem; border: 1px solid #aabbd1; border-radius: .45rem; background: #fbfdff; color: var(--ink); font: inherit; font-weight: 400; }
+.review { background: var(--wash); border-radius: .85rem; padding: 1.25rem; border: 1px solid var(--line); }
+.review label { margin-top: 1rem; }
+.review textarea { min-height: 5.2rem; }
+.feedback { color: var(--muted); font-size: .91rem; }
+.feedback:empty { display: none; }
+footer { border-top: 1px solid var(--line); color: var(--muted); padding-block: 1.15rem; }
+@media (max-width: 720px) {
+  .wrap { width: calc(100% - 2rem); }
+  header .wrap { align-items: flex-start; flex-direction: column; gap: .25rem; }
+  .hero .wrap, .brief-grid, .setup-grid, .fields { grid-template-columns: 1fr; }
+  .hero .wrap { gap: 1.5rem; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+@media print {
+  nav, .actions, .progress-box, .feedback, .skip { display: none; }
+  .hero, .review, .callout, .file-card { background: white; }
+  .file-card, .file-card dt, .file-card > p { color: black; }
+  .file-card { box-shadow: none; border: 1px solid #ccc; }
+  .hero .wrap, main section { padding-block: 1rem; }
+  .task { break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#brief">Skip to the case brief</a>
+<header>
+  <div class="wrap">
+    <span class="brand">Mobile Forensics Practical</span>
+    <nav aria-label="Practical sections">
+      <a href="#brief">Case brief</a>
+      <a href="#setup">Case setup</a>
+      <a href="#investigation">Investigation</a>
+      <a href="#export">Case report</a>
+    </nav>
+  </div>
+</header>
+<main>
+  <div class="hero">
+    <div class="wrap">
+      <div>
+        <p class="eyebrow">Cellebrite Inseyets Physical Analyzer</p>
+        <h1>Felix’s iPhone</h1>
+        <p class="intro">In this practical, you’ll work as a digital forensic examiner. An extraction is a copy of data collected from a device. You’ll use Cellebrite to decode the supplied iPhone extraction, identify relevant records and explain what they establish.</p>
+        <div class="actions">
+          <a class="button" href="#brief">Read the case brief</a>
+        </div>
+      </div>
+      <div class="file-card">
+        <p class="eyebrow">Evidence package</p>
+        <dl>
+          <div><dt>Source</dt><dd>Cellebrite Capture the Flag 2023</dd></div>
+          <div><dt>Case ID</dt><dd><code>FELIX-CTF23</code></dd></div>
+          <div><dt>Device</dt><dd>Apple iPhone</dd></div>
+          <div><dt>Type</dt><dd>Full file-system extraction</dd></div>
+          <div><dt>Load file</dt><dd><code>EXTRACTION_FFS.ufd</code></dd></div>
+        </dl>
+      </div>
+    </div>
+  </div>
+
+  <section class="wrap" id="brief" aria-labelledby="brief-title">
+    <h2 id="brief-title">Case brief</h2>
+    <div class="brief-grid">
+      <div class="brief-copy">
+        <p>In this training scenario, the investigation team is reviewing a reported handover. Its leads concern an incoming voicemail, an email that may acknowledge receipt, and a search for an address in New Jersey. All three relate to an iPhone attributed to Felix.</p>
+        <p>You’ve been given a full file-system extraction of the phone. The team wants you to verify each lead and identify the records that support your findings. In your conclusion, explain what the address search establishes and what further evidence would be needed to assess whether Felix went there.</p>
+      </div>
+      <aside class="callout" aria-labelledby="deliverables-title">
+        <h3 id="deliverables-title">What you need to produce</h3>
+        <ul>
+          <li>A Cellebrite case containing the supplied extraction and the three tagged records.</li>
+          <li>A case report generated in Physical Analyzer that identifies the evidence item and includes the tagged records.</li>
+          <li>Worksheet notes linking each finding to its supporting record, plus a short conclusion.</li>
+        </ul>
+      </aside>
+    </div>
+    <div class="formats">
+      <h3 id="formats-title">Artefacts and source files</h3>
+      <p class="section-text">A digital artefact is a record left by activity on a device. Cellebrite presents decoded records in categories such as voicemail, email and locations. Use the record details to trace each finding back to its source file.</p>
+      <table class="format-table" aria-labelledby="formats-title">
+        <thead><tr><th scope="col">Artefact and source file</th><th scope="col">What it contains</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Voicemail <code>voicemail.db</code></th><td>A file-based SQLite database containing voicemail records. Fields such as the sender’s number and the message duration help identify the correct record.</td></tr>
+          <tr><th scope="row">Email <code>.emlx</code></th><td>An Apple Mail file for an individual message. Its headers and body provide details such as the sender, subject and message text.</td></tr>
+          <tr><th scope="row">Address search <code>MapsSync_0.0.1</code></th><td>A mapping app’s data file that can contain search and saved-location records. Check the source path to identify the app and the record details to distinguish a search from a saved place.</td></tr>
+        </tbody>
+      </table>
+      <p class="section-text">The <code>.zip</code> contains the supplied extraction package. After unzipping it, select <code>EXTRACTION_FFS.ufd</code> in Cellebrite to load the extraction. The <code>.ufd</code> identifies the extraction and its accompanying data files.</p>
+    </div>
+    <div class="actions">
+      <a class="button" href="#setup">Start the practical</a>
+    </div>
+  </section>
+
+  <section class="wrap" id="setup" aria-labelledby="setup-title">
+    <h2 id="setup-title">Create your case in Cellebrite</h2>
+    <div class="setup-grid">
+      <ol>
+        <li>Download <code>CellebriteCTF23_Felix.zip</code> or use the copy provided by your lecturer. The download link may ask you to sign in. <a href="https://drive.google.com/file/d/1zV9Eon62tTzx6LGytx32Ruzuw6H_Xs07/view" target="_blank" rel="noopener">Open dataset download</a></li>
+        <li>Unzip the outer archive into a working folder and keep the extracted files together.</li>
+        <li>In <strong>Inseyets Physical Analyzer</strong>, open <strong>Cases → New Case</strong>. Enter <code>FELIX-CTF23</code> as the case identifier. If the identifier is already in use on a shared PC, add your initials with a hyphen.</li>
+        <li>Under <strong>Devices</strong>, name the evidence item <code>Felix-iPhone</code>. Choose <strong>Add evidence → Load Extraction</strong> and select <code>EXTRACTION_FFS.ufd</code>.</li>
+        <li>Click <strong>Next → Start Examination</strong>. When processing completes, choose your new case in <strong>Cases</strong> and select <strong>Open</strong>. Confirm that the iPhone extraction appears in your case before starting the tasks.</li>
+      </ol>
+      <aside class="callout" aria-labelledby="ready-title">
+        <h3 id="ready-title">Before you investigate</h3>
+        <p>In the open case, review the extraction summary. Record the case identifier, the evidence item name and the extraction type for your report.</p>
+      </aside>
+    </div>
+    <details>
+      <summary>Import help and evidence integrity</summary>
+      <p>If Physical Analyzer cannot locate the payload, check that the accompanying files are still beside the <code>.ufd</code> in their original folder structure. If asked to verify the download, compare the MD5 of the original ZIP with the published value <code>996a913b1301ab011ca7dd8ca93a9400</code>.</p>
+    </details>
+    <noscript><p class="callout">JavaScript is disabled. You can still follow the lab and record your findings separately.</p></noscript>
+  </section>
+
+  <section class="wrap" id="investigation" aria-labelledby="investigation-title">
+    <div class="task-heading">
+      <div>
+        <h2 id="investigation-title">Investigate the artefacts</h2>
+        <p class="section-text">Use the decoded artefacts in your open Cellebrite case. Tag the supporting record for each task in Physical Analyzer. Use the worksheet to record each finding and its source path, artefact category or record identifier. Include the time zone for any timestamp you cite.</p>
+      </div>
+      <div class="progress-box"><progress id="progress" value="0" max="3" aria-label="Tasks with a finding and evidence recorded"></progress><span id="progress-text" aria-live="polite">0 of 3 recorded</span></div>
+    </div>
+    <div class="tasks">
+      <article class="task" data-task="Voicemail">
+        <h3><span class="task-number" aria-hidden="true">01</span> Voicemail</h3>
+        <p>Find the voicemail from <strong>+1 416 435 5684</strong>. How long did the message last in seconds?</p>
+        <details><summary>Show hint</summary><p>Start in the decoded voicemail artefacts. Try searching for the last four digits if the full number returns no results.</p></details>
+        <div class="fields">
+          <label>Finding<textarea id="voicemail-finding" aria-label="Voicemail finding" placeholder="Duration in seconds"></textarea></label>
+          <label>Supporting evidence<textarea id="voicemail-evidence" aria-label="Voicemail supporting evidence" placeholder="Source and relevant record details"></textarea></label>
+        </div>
+      </article>
+      <article class="task" data-task="Confirmation email">
+        <h3><span class="task-number" aria-hidden="true">02</span> Confirmation email</h3>
+        <p>Find the email in which Felix says he received everything. Which email address sent it?</p>
+        <details><summary>Show hint</summary><p>Look for a subject containing “Confirmation”. Check the body to identify the right message and read its From field.</p></details>
+        <div class="fields">
+          <label>Finding<textarea id="email-finding" aria-label="Confirmation email finding" placeholder="Sender email address"></textarea></label>
+          <label>Supporting evidence<textarea id="email-evidence" aria-label="Confirmation email supporting evidence" placeholder="Subject and source or record identifier"></textarea></label>
+        </div>
+      </article>
+      <article class="task" data-task="Location search">
+        <h3><span class="task-number" aria-hidden="true">03</span> Location search</h3>
+        <p>Find the record of a search for an address in New Jersey. Which app recorded the search and what address was entered?</p>
+        <details><summary>Show hint</summary><p>Filter the location artefacts for New Jersey. Check whether you are looking at a search record or a saved location.</p></details>
+        <div class="fields">
+          <label>Finding<textarea id="location-finding" aria-label="Location search finding" placeholder="App and address"></textarea></label>
+          <label>Supporting evidence<textarea id="location-evidence" aria-label="Location search supporting evidence" placeholder="Source and relevant record details"></textarea></label>
+        </div>
+      </article>
+    </div>
+  </section>
+  <section class="wrap" id="export" aria-labelledby="export-title">
+    <div class="review">
+      <h2 id="export-title">Generate your case report</h2>
+      <p class="section-text">In Physical Analyzer, open the reporting tool and include the three artefacts you tagged. Generate a report and open it to verify that it includes the case identifier and supporting records.</p>
+      <p class="section-text">For review in Cellebrite Reader, choose <code>.ufdr</code>. This Cellebrite report package contains the records you select for export.</p>
+      <label for="conclusion">What does the location artefact establish, and what additional evidence would you need to determine whether Felix visited the address?</label>
+      <textarea id="conclusion" placeholder="Write two or three sentences."></textarea>
+      <p class="section-text">Keep the Cellebrite report and your worksheet notes together. Download your notes before leaving the lab.</p>
+      <div class="actions">
+        <button class="button" type="button" id="download">Download notes (.txt)</button>
+        <button class="button secondary" type="button" id="copy">Copy notes</button>
+        <span class="feedback" id="feedback" role="status"></span>
+      </div>
+    </div>
+  </section>
+</main>
+<footer><div class="wrap">Training evidence from Cellebrite Capture the Flag 2023 · Felix’s iPhone</div></footer>
+<script>
+  const key = 'felix-iphone-practical.v1';
+  const fields = [...document.querySelectorAll('textarea')];
+  const tasks = [...document.querySelectorAll('[data-task]')];
+  const progress = document.querySelector('#progress');
+  const progressText = document.querySelector('#progress-text');
+  const feedback = document.querySelector('#feedback');
+
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(key) || '{}');
+    for (const field of fields) {
+      if (typeof saved?.[field.id] === 'string') field.value = saved[field.id];
+    }
+  } catch {
+    // The worksheet still works when browser storage is unavailable.
+  }
+
+  function updateProgress() {
+    const completed = tasks.filter(task =>
+      [...task.querySelectorAll('textarea')].every(field => field.value.trim())
+    ).length;
+    progress.value = completed;
+    const label = completed + ' of ' + tasks.length + ' recorded';
+    if (progressText.textContent !== label) progressText.textContent = label;
+  }
+
+  for (const field of fields) {
+    field.addEventListener('input', () => {
+      updateProgress();
+      try {
+        sessionStorage.setItem(key, JSON.stringify(
+          Object.fromEntries(fields.map(item => [item.id, item.value]))
+        ));
+      } catch {
+        // Export remains available even if notes cannot survive a refresh.
+      }
+    });
+  }
+  updateProgress();
+
+  function makeNotes() {
+    const lines = ['Mobile Forensics Practical — Felix’s iPhone', 'Cellebrite Capture the Flag 2023'];
+    for (const [index, task] of tasks.entries()) {
+      const [finding, evidence] = task.querySelectorAll('textarea');
+      lines.push('', (index + 1) + '. ' + task.dataset.task,
+        'Finding: ' + (finding.value.trim() || '[blank]'),
+        'Supporting evidence: ' + (evidence.value.trim() || '[blank]'));
+    }
+    lines.push('', 'Conclusion', document.querySelector('#conclusion').value.trim() || '[blank]');
+    return lines.join('\n') + '\n';
+  }
+
+  document.querySelector('#download').addEventListener('click', () => {
+    const url = URL.createObjectURL(new Blob([makeNotes()], {type: 'text/plain;charset=utf-8'}));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'felix-iphone-investigation-notes.txt';
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    feedback.textContent = 'Notes ready to download.';
+  });
+
+  document.querySelector('#copy').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(makeNotes());
+      feedback.textContent = 'Notes copied.';
+    } catch {
+      feedback.textContent = 'Clipboard unavailable. Use Download notes.';
+    }
+  });
+</script>
+</body>
+</html>
